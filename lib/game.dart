@@ -314,6 +314,15 @@ class Game extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Back to the start screen from the pond. The puzzle stays as it is (the clock
+  /// pauses while a sheet is open) and Play picks it up again.
+  void goHome() {
+    click();
+    save();
+    sheet = Sheet.start;
+    notifyListeners();
+  }
+
   void open(Sheet sh) {
     sheet = sh;
     notifyListeners();

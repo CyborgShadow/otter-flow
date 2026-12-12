@@ -291,3 +291,68 @@ class _BobState extends State<Bob> with SingleTickerProviderStateMixin {
     );
   }
 }
+
+/// Left chevron drawn with a path (no text glyph, so no font fallback fetch).
+class Chevron extends StatelessWidget {
+  final Color color;
+  final double size;
+  const Chevron({super.key, required this.color, this.size = 14});
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size.square(size), painter: _ChevronPainter(color));
+}
+
+class _ChevronPainter extends CustomPainter {
+  final Color color;
+  _ChevronPainter(this.color);
+  @override
+  void paint(Canvas canvas, Size s) {
+    canvas.drawPath(
+        Path()
+          ..moveTo(s.width * .68, s.height * .12)
+          ..lineTo(s.width * .3, s.height * .5)
+          ..lineTo(s.width * .68, s.height * .88),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = s.width * .2
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ChevronPainter old) => old.color != color;
+}
+
+/// Rounded back button in the header: painted chevron plus a short label.
+/// Used for "All games" on the start screen and "Menu" while playing.
+class BackPill extends StatelessWidget {
+  final String text;
+  final String label;
+  final VoidCallback onTap;
+  final double height;
+  const BackPill(this.text, {super.key, required this.label, required this.onTap, this.height = 44});
+  @override
+  Widget build(BuildContext context) {
+    final p = Pal.of(context);
+    // Press adds 3px for its drop shadow; keep the whole button at least 44px tall.
+    return Press(
+      onTap: onTap,
+      color: p.surf,
+      shadow: p.line,
+      label: label,
+      radius: 999,
+      minHeight: height - 3,
+      padding: const EdgeInsets.fromLTRB(10, 0, 16, 0),
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.3,
+        child: ExcludeSemantics(
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Chevron(color: p.ink),
+            const SizedBox(width: 6),
+            Text(text, maxLines: 1, softWrap: false, style: fredoka(16, p.ink, height: 1)),
+          ]),
+        ),
+      ),
+    );
+  }
+}

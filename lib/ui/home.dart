@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../art.dart';
 import '../game.dart';
@@ -9,6 +11,10 @@ import 'board.dart';
 import 'sheets.dart';
 import 'theme.dart';
 import 'widgets.dart';
+
+/// Whether the start screen shows the "All games" link back to the studio site.
+/// Only the web build shows it (store apps must not); tests may switch it on.
+bool showStudioLink = kIsWeb;
 
 class Home extends StatefulWidget {
   final Game g;
@@ -47,6 +53,8 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         g.playPressed();
       } else if (g.sheet != Sheet.none) {
         g.close();
+      } else {
+        g.goHome();
       }
       return KeyEventResult.handled;
     }
@@ -72,10 +80,20 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     final wide = !narrow || landscapeShort;
     final pad = mq.padding;
     final edge = narrow ? 8.0 : 16.0;
-    final headerH = narrow ? 40.0 : 48.0;
+    final headerH = narrow ? 44.0 : 48.0;
     final top = math.max(narrow ? 8.0 : 12.0, pad.top);
     final hh = top + headerH;
     final s = g.s;
+    final pillH = narrow ? 44.0 : 47.0;
+    // Start screen: a link back to the studio site (web only). Playing: back to the start screen.
+    final Widget? backPill = g.sheet == Sheet.start
+        ? (showStudioLink
+            ? BackPill('All games',
+                label: 'Back to all games on cyborgshadow.com',
+                height: pillH,
+                onTap: () => launchUrl(Uri.parse(studioUrl), webOnlyWindowName: '_self'))
+            : null)
+        : BackPill('Menu', label: 'Back to menu', height: pillH, onTap: g.goHome);
 
     final header = Padding(
       padding: EdgeInsets.fromLTRB(math.max(edge, pad.left), top, math.max(edge, pad.right), 0),
@@ -85,8 +103,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           child: SizedBox(
             height: headerH,
             child: Row(children: [
-              Otter(0, size: narrow ? 36 : 48),
-              const SizedBox(width: 10),
+              ?backPill,
+              if (backPill != null) SizedBox(width: narrow ? 8 : 14),
+              if (backPill == null || w > 400) ...[
+                Otter(0, size: narrow ? 36 : 48),
+                const SizedBox(width: 10),
+              ],
               Expanded(
                 child: Text('Otter Flow',
                     maxLines: 1,

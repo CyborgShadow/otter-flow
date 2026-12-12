@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:otter_flow/game.dart';
 import 'package:otter_flow/main.dart';
+import 'package:otter_flow/ui/home.dart' show showStudioLink;
 
 const devices = <String, (Size, double, EdgeInsets)>{
   'small320': (Size(320, 568), 1.0, EdgeInsets.only(top: 20)),
@@ -34,6 +35,8 @@ Future<void> loadFonts() async {
 void main() {
   final shots = Platform.environment['SHOTS'] == '1';
   setUpAll(loadFonts);
+  // The "All games" link only shows on the web build; show it here so every layout covers it.
+  showStudioLink = true;
 
   for (final e in devices.entries) {
     for (final dark in [false, true]) {
@@ -69,10 +72,41 @@ void main() {
           }
         }
 
+        void bigEnough(Finder f, String what) {
+          expect(f, findsOneWidget, reason: '${e.key} $what');
+          final r = tester.getRect(find.ancestor(of: f, matching: find.byType(GestureDetector)).first);
+          expect(r.width >= 44 && r.height >= 44, isTrue, reason: '${e.key} $what tap target is $r');
+          expect(r.left, lessThan(size.width / 3), reason: '${e.key} $what sits top left');
+          expect(r.top, lessThan(100), reason: '${e.key} $what sits top left');
+        }
+
         await shot('1-start');
+        bigEnough(find.text('All games'), 'All games');
+        expect(find.bySemanticsLabel('Back to all games on cyborgshadow.com'), findsOneWidget);
+        expect(find.text('Menu'), findsNothing);
         g.sheet = Sheet.none;
         g.notifyListeners();
         await shot('2-game');
+        bigEnough(find.text('Menu'), 'Menu');
+        expect(find.bySemanticsLabel('Back to menu'), findsOneWidget);
+        expect(find.text('All games'), findsNothing);
+        // Menu goes back to the start screen and Play picks the same puzzle up again.
+        final before = g.s;
+        await tester.tap(find.text('Menu'));
+        await tester.pump();
+        expect(g.sheet, Sheet.start, reason: 'Menu returns to the start screen');
+        expect(g.s, same(before), reason: 'puzzle kept');
+        g.playPressed(); // a first-time player also gets How to play here
+        g.sheet = Sheet.none;
+        g.notifyListeners();
+        await tester.pump();
+        // Escape does the same as Menu.
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(g.sheet, Sheet.start, reason: 'Escape returns to the start screen');
+        g.sheet = Sheet.none;
+        g.notifyListeners();
+        await tester.pump(const Duration(milliseconds: 400));
 
         // Draw half of the first stream with a real finger drag on the board.
         final st = g.s!;
